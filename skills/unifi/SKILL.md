@@ -26,7 +26,7 @@ Don't write a version number into notes, scripts or answers unless the task depe
 | Same, without the cloud hop | Official API on the console | Local API key, created in the Network app's integration settings |
 | Client signal, band, retries, roams, event log, 5-minute and hourly history, switch port counters | Web-UI API on the console | A local-only admin with the **View Only** role |
 | Firewall mode, zones and policies | Official API: `GET .../sites/{siteId}/firewall/zones` and `.../firewall/policies` | Either API key (verified through the cloud connector). A 400 `api.firewall.zone-based-firewall-not-configured` means the site is still on the legacy firewall; read its rules from `rest/firewallrule` on the web-UI API |
-| Shell-level data nothing else exposes | SSH | Root. Last resort, read-only commands, user approval per session |
+| Shell-level data or explicitly approved changes the official API cannot provide | SSH | Root. Last resort; read-only by default. Present the exact write scope and rollback before approval |
 
 A Site Manager key works only through the cloud connector; the console rejects it locally with 401. The cloud connector path needs the console ID from `GET https://api.ui.com/v1/hosts`.
 
@@ -34,9 +34,11 @@ A Site Manager key works only through the cloud connector; the console rejects i
 
 - **Credentials never touch argv.** Take them from the user's secret store into an environment variable or stdin; the bundled scripts pass them to curl through `-K -` and `--data @-`. Never print one.
 - **Default to read-only.** Ask the user to create a dedicated local-only View Only admin for the web-UI API, and to confirm the role: the API's `self` endpoint does not report it.
-- **Every change is approved first.** Before any non-GET call that changes state, show the method, path, body and what it will change, and wait for a yes. Make changes through the official API. The web-UI API is for reading; its POSTs are used only for log and report queries (`scripts/unifi-local.sh` refuses others).
+- **Every change is approved first.** Before any non-GET call that changes state, show the method, path, body and what it will change, and wait for a yes. Use the official API for supported configuration changes. The web-UI API is for reading; its POSTs are used only for log and report queries (`scripts/unifi-local.sh` refuses others).
+- **Approved shell writes are allowed when the official API cannot perform the requested operation.** Show the commands or reviewed script, files, service actions, expected impact, cleanup and rollback before applying them. Approval covers that scope, not unrelated changes. A temporary diagnostic trial must be bounded and isolated from production traffic. Prefer the official API for supported configuration changes. See Ubiquiti's [SSH access guidance](https://help.ui.com/hc/en-us/articles/204909374-Connecting-to-UniFi-with-Debug-Tools-SSH) for connecting; it does not establish support for custom software or persistence.
 - **Identify the exact device before analysing.** Ask which device, where it sits, whether it moves, and what the symptom is. Households often have look-alike names ("work" and "personal" laptops on different access points); analysing the wrong one wastes the whole pass.
 - **Keep findings about the user's network out of shared files.** MACs, IPs, device names, console IDs and SSIDs go in memory or the user's own notes, never in a skill or a public repo.
+- **Shared guidance must be generic and publicly sourced.** Keep private inventories, configurations, credentials and diagnostic results in private notes. Do not publish local findings as documentation or copy private extracts into examples; use placeholders and cite public sources for reusable technical claims.
 
 ## Scripts
 
@@ -48,6 +50,7 @@ A Site Manager key works only through the cloud connector; the console rejects i
 
 - `references/web-ui-api.md`: login flow, discovering endpoints from the web app, starting-point paths. Read before the first web-UI call.
 - `references/wifi-diagnostics.md`: the playbook for lag, dropouts and slow Wi-Fi. Read when the task is diagnosis.
+- `references/dns-resilience.md`: DNS outage fallback, Wi-Fi DNS Assistance, filtering bypasses and persistence limits. Read before recommending DNS redundancy or automatic failover.
 
 ## Gotchas
 
